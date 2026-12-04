@@ -62,6 +62,25 @@ The two allocation tests measure `runtime.MemStats.TotalAlloc`, which counts the
 | L15 Shutdown(ctx) | n/a: no shutdown | — |
 | L16 Close racing reconnect | n/a: no reconnect | — |
 
+## Callback isolation matrix
+
+The callback regression rows C1 to C12 (otfabric/engineering `standards/concurrency.md`, policy 1.8, CONC-R01 and CONC-R02) cover application code that the library calls. The package has no such call site of its own: no function value, interface, hook, logger, metrics or handler is configured, it starts no goroutine and holds no lock, reservation, queue or `WaitGroup` ([ARCHITECTURE.md](ARCHITECTURE.md#goroutines-and-ownership)). The only code it does not own is the stream that the caller passes to `NewReader` and `NewWriter`: `io.Reader.Read` and `io.Writer.Write`, called synchronously on the caller's goroutine for the one call in progress, with nothing of the package held. A stream that blocks blocks only that call, and a panic in it reaches the caller unchanged. No row has a mechanism to test.
+
+| Row | Reason it does not apply |
+|---|---|
+| C1 A callback blocks indefinitely | n/a: no callback. A blocking stream blocks only the caller's own `ReadPacket` or `WritePacket`; no other operation, goroutine or connection depends on it |
+| C2 A callback re-enters the API that called it | n/a: no callback; the stream gets no `Reader` or `Writer`, and neither type holds a lock a re-entrant call could wait for |
+| C3 A callback calls another API of the library | n/a: no callback and no lock, so no lock order to invert |
+| C4 A callback calls `Close` | n/a: no callback, and neither type has `Close` |
+| C5 Every execution reservation is occupied | n/a: no execution reservation, budget or pool |
+| C6 Timeouts repeat under sustained load | n/a: no timeout, goroutine, queue or reservation; deadlines belong to the caller's stream |
+| C7 A result arrives after its deadline, session end or `Close` | n/a: no callback result is applied; the package has no deadline, session or `Close` |
+| C8 An observer or event consumer blocks or fails during a state change | n/a: no observer, event consumer or logger; facts are returned as typed errors ([ERRORS.md](ERRORS.md)) |
+| C9 A store commits and then fails or stops responding | n/a: no store or persistence |
+| C10 A callback panics or calls `runtime.Goexit` during a concurrent mutation | n/a: no callback and no lock that a panic could leave held; the only state is the recorded error of a call that failed inside a packet |
+| C11 Shutdown while a callback is abandoned | n/a: no shutdown, `Close` or worker goroutine |
+| C12 No callback is configured | n/a: nothing can be configured. The allocations of the request path are pinned regardless, by `TestReadPacketAllocations` and `TestWritePacketAllocations` |
+
 ## CI
 
 `.github/workflows/ci.yml` calls the shared `go-ci` workflow: tests and race tests on Go 1.26 and 1.27 on Linux, the coverage gate, govulncheck, and a smoke run of 10 s for each Fuzz target. The `package-coverage` job runs `make coverage-pkg-check` (`COVER_PKG_MIN`, 95%).
