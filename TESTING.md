@@ -81,6 +81,8 @@ The callback regression rows C1 to C12 (otfabric/engineering `standards/concurre
 | C11 Shutdown while a callback is abandoned | n/a: no shutdown, `Close` or worker goroutine |
 | C12 No callback is configured | n/a: nothing can be configured. The allocations of the request path are pinned regardless, by `TestReadPacketAllocations` and `TestWritePacketAllocations` |
 
+Security-event capacity (OBS-R03, policy 1.11) has no mechanism to test either: the package has no logger, metrics hook, observer or event queue, so nothing admits, queues or drops an observation.
+
 ## CI
 
 `.github/workflows/ci.yml` calls the shared `go-ci` workflow: tests and race tests on Go 1.26 and 1.27 on Linux, the coverage gate, govulncheck, and a smoke run of 10 s for each Fuzz target. The `package-coverage` job runs `make coverage-pkg-check` (`COVER_PKG_MIN`, 95%).
