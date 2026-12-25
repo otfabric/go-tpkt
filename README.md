@@ -11,6 +11,8 @@
 [RFC 1006](https://datatracker.ietf.org/doc/html/rfc1006) and
 [RFC 2126](https://datatracker.ietf.org/doc/html/rfc2126) transport profiles.
 
+New to TPKT? Start with [PROTOCOL.md](PROTOCOL.md).
+
 TPKT is a simple header + payload packet format used to carry ISO transport
 protocol data units (TPDUs) over a TCP byte stream. This package focuses only
 on TPKT framing and validation; it does not interpret TPDUs or implement the
@@ -27,6 +29,7 @@ broader ITOT / Class 0/2 transport profile of RFC 2126.
   - [Streaming writer](#streaming-writer)
 - [Relation to higher-level protocols](#relation-to-higher-level-protocols)
 - [License](#license)
+- [Protocol introduction](PROTOCOL.md)
 - [API reference](API.md)
 - [Architecture](ARCHITECTURE.md)
 - [Testing](TESTING.md)
